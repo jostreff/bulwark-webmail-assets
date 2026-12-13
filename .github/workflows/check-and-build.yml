@@ -2,7 +2,7 @@ name: Check Bulwark Release & Build Assets
 
 on:
   schedule:
-    # На всеки 2 часа (можеш да го смениш на '0 */6 * * *' за на всеки 6 часа)
+    # На всеки 8 часа (можеш да го смениш на '0 */6 * * *' за на всеки 6 часа)
     - cron: '0 */8 * * *'
   workflow_dispatch:
     inputs:
@@ -77,11 +77,19 @@ jobs:
           fi
           npm run build
 
-      - name: Create archive and checksum
+      - name: Create archive, checksum and release notes
         if: steps.release_check.outputs.has_new_version == 'true'
+        env:
+          TAG: ${{ steps.release_check.outputs.tag }}
         run: |
-          TAG="${{ steps.release_check.outputs.tag }}"
           ARCHIVE="bulwark-webmail-${TAG}.tar.gz"
+
+          # Fail early if the license files are missing upstream
+          test -f webmail/LICENSE
+          test -f webmail/NOTICE
+
+          # Read the commit before .git is left out of the archive
+          COMMIT=$(git -C webmail rev-parse --short HEAD)
 
           tar -czf "$ARCHIVE" \
             --exclude='webmail/.git' \
@@ -91,6 +99,15 @@ jobs:
             webmail
 
           sha256sum "$ARCHIVE" > "${ARCHIVE}.sha256"
+
+          cat > release-notes.md <<EOF
+          Unofficial build of Bulwark Webmail ${TAG}, licensed under AGPL-3.0.
+
+          Source: https://github.com/${UPSTREAM_REPO}/tree/${TAG} (commit ${COMMIT})
+
+          Modifications: none.
+          EOF
+
           echo "archive=${ARCHIVE}" >> "$GITHUB_ENV"
           echo "sha256_file=${ARCHIVE}.sha256" >> "$GITHUB_ENV"
 
@@ -100,6 +117,7 @@ jobs:
         with:
           tag_name: ${{ steps.release_check.outputs.tag }}
           name: "Bulwark Webmail ${{ steps.release_check.outputs.tag }}"
+          body_path: release-notes.md
           files: |
             ${{ env.archive }}
             ${{ env.sha256_file }}
