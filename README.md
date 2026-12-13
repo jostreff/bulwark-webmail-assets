@@ -1,5 +1,9 @@
 # bulwark-webmail-assets
 
+Unofficial build of Bulwark Webmail 1.22.2, licensed under AGPL-3.0.
+Source: https://github.com/bulwarkmail/webmail/tree/1.22.2 (commit 334051f)
+Modifications: none.
+
 Automated pre-built [Bulwark Webmail](https://github.com/bulwarkmail/webmail) archives and SHA-256 checksums for deployment on FreeBSD instances.
 
 ## How It Works
